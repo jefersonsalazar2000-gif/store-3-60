@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <title>MEGA STORE 360</title>
+
+  <!-- Color de la app y notch safe areas -->
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MEGA STORE 360">
+
+  <!-- Manifest PWA -->
+  <link rel="manifest" href="manifest.json">
+  <!-- Icono iOS -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#0b1220;           /* fondo app */
+      --card:#0f172a;         /* tarjetas */
+      --muted:#9aa4b2;        /* texto secundario */
+      --primary1:#00D4FF;     /* gradiente botones */
+      --primary2:#A020F0;
+      --ring:#3b82f6;         /* focus */
+    }
+    html,body{height:100%;}
+    body{
+      background: radial-gradient(1200px 800px at 30% -10%, #101b34 0%, #0b1220 55%, #070c16 100%);
+      color:#e5e7eb;
+      font-family:'Outfit',system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    /* Safe areas para notch (iPhone) */
+    .safe-pad{
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+    .safe-top{
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+    .safe-bottom{
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+
+    /* Tarjetas de producto */
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.00));
+      border:1px solid rgba(148,163,184,.18);
+      border-radius:20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .btn{
+      background: linear-gradient(90deg, var(--primary1), var(--primary2));
+      color:#0b1220; font-weight:800;
+      border-radius:14px;
+      padding:.75rem 1rem;
+    }
+    .btn-ghost{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(148,163,184,.2);
+      color:#e5e7eb;
+      border-radius:12px;
+      padding:.6rem .9rem;
+    }
+    .tag{font-size:.7rem; background:rgba(148,163,184,.18); padding:.25rem .5rem; border-radius:999px;}
+
+    /* Barra inferior estilo app */
+    .tabbar{
+      position:fixed; left:0; right:0; bottom:0;
+      backdrop-filter: blur(10px);
+      background: rgba(8,13,23,.65);
+      border-top:1px solid rgba(148,163,184,.2);
+      z-index:40;
+    }
+    .tab-btn{
+      display:flex; flex-direction:column; align-items:center; gap:.25rem;
+      font-size:.72rem; color:#aab4c3;
+    }
+    .tab-btn.active{ color:white; font-weight:700; }
+
+    /* Botón flotante (+) */
+    .fab{
+      position:fixed; right:18px; bottom:88px; z-index:45;
+      background: linear-gradient(135deg, var(--primary2), var(--primary1));
+      width:58px; height:58px; border-radius:18px;
+      display:grid; place-items:center; font-size:1.6rem; color:#0b1220; font-weight:900;
+      box-shadow: 0 18px 40px rgba(0, 212, 255, .35);
+    }
+
+    /* Focus visible accesible */
+    *:focus-visible{ outline:3px solid var(--ring); outline-offset:2px; border-radius:10px; }
+
+    /* Grid responsive “app” */
+    .grid-products{
+      display:grid;
+      grid-template-columns: repeat(1,minmax(0,1fr));
+      gap:14px;
+    }
+    @media (min-width:420px){ .grid-products{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (min-width:768px){ .grid-products{ grid-template-columns: repeat(3, minmax(0,1fr)); } }
+    @media (min-width:1024px){ .grid-products{ grid-template-columns: repeat(4, minmax(0,1fr)); } }
+
+    /* Cabecera sticky tipo app */
+    .appbar{
+      position:sticky; top:0; z-index:30;
+      backdrop-filter: blur(10px);
+      background: rgba(8,13,23,.60);
+      border-bottom:1px solid rgba(148,163,184,.18);
+    }
+
+    /* Oculta controles admin si Admin OFF */
+    .admin-hidden{ display:none !important; }
+
+    /* Mini toast */
+    .toast{
+      position:fixed; left:50%; transform:translateX(-50%);
+      bottom: calc(72px + env(safe-area-inset-bottom));
+      background:#111827; color:#e5e7eb; border:1px solid rgba(148,163,184,.25);
+      padding:.6rem .9rem; border-radius:12px; z-index:50;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- App Bar -->
+  <header class="appbar safe-top">
+    <div class="safe-pad py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl grid place-items-center font-black text-sm"
+             style="background:linear-gradient(135deg,#0ea5e9,#9333ea)">J·A</div>
+        <div>
+          <h1 class="text-lg md:text-xl font-black tracking-tight">MEGA STORE 360</h1>
+          <p class="text-xs text-slate-400 -mt-1">De todo · Tecnología · Hogar · Accesorios</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="https://www.youtube.com/@SABIDURIAANIMAL86" target="_blank" rel="noopener"
+           class="btn-ghost">YouTube</a>
+        <button id="btnAdmin" class="btn-ghost" aria-pressed="false">Admin: OFF</button>
+      </div>
+    </div>
+
+    <!-- Buscador + Categorías -->
+    <div class="safe-pad pb-3">
+      <div class="flex gap-2">
+        <input id="search" type="search" placeholder="Buscar productos… (ej. iPhone, smartwatch)"
+               class="w-full px-4 py-3 rounded-xl bg-[#0b1426] border border-slate-700/50 text-sm"
+               autocomplete="off" />
+        <select id="category" class="px-3 py-3 rounded-xl bg-[#0b1426] border border-slate-700/50 text-sm">
+          <option value="all">Todas</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido -->
+  <main class="safe-pad pb-32 pt-4" id="content">
+    <div id="grid" class="grid-products"></div>
+
+    <!-- Aviso Amazon -->
+    <p class="text-[11px] text-slate-400 mt-6 mb-2">
+      Como Asociado de Amazon, gano comisiones por compras calificadas. Los precios e imágenes son responsabilidad de Amazon.
+    </p>
+  </main>
+
+  <!-- FAB Agregar (solo admin) -->
+  <button id="fabAdd" class="fab admin-hidden" title="Agregar producto">＋</button>
+
+  <!-- Barra tipo app -->
+  <nav class="tabbar safe-bottom">
+    <div class="safe-pad py-2 grid grid-cols-5 gap-1">
+      <button class="tab-btn active" data-tab="home" aria-label="Inicio">🏠<span>Inicio</span></button>
+      <button class="tab-btn" data-tab="cats" aria-label="Categorías">🗂️<span>Categorías</span></button>
+      <button class="tab-btn" data-tab="top" aria-label="Top">⭐<span>Top</span></button>
+      <button class="tab-btn" data-tab="fav" aria-label="Favoritos">❤️<span>Favoritos</span></button>
+      <button class="tab-btn" data-tab="settings" aria-label="Ajustes">⚙️<span>Ajustes</span></button>
+    </div>
+  </nav>
+
+  <!-- Modal simple para agregar/editar -->
+  <dialog id="dlg" class="rounded-2xl p-0 overflow-hidden bg-[#0b1426] text-slate-200"
+          style="border:1px solid rgba(148,163,184,.2)">
+    <form id="form" method="dialog" class="p-4 space-y-3">
+      <h3 id="dlgTitle" class="text-lg font-black">Agregar producto</h3>
+      <input name="title" class="w-full px-3 py-2 rounded-lg bg-[#0f1a2f] border border-slate-700/50" placeholder="Título" required>
+      <input name="brand" class="w-full px-3 py-2 rounded-lg bg-[#0f1a2f] border border-slate-700/50" placeholder="Marca">
+      <input name="category" class="w-full px-3 py-2 rounded-lg bg-[#0f1a2f] border border-slate-700/50" placeholder="Categoría (ej. Tecnología)">
+      <input name="price" type="number" step="0.01" class="w-full px-3 py-2 rounded-lg bg-[#0f1a2f] border border-slate-700/50" placeholder="Precio (sin $)">
+      <input name="image" class="w-full px-3 py-2 rounded-lg bg-[#0f1a2f] border border-slate-700/50" placeholder="URL de imagen (https://...)">
+      <input name="url" class="w-full px-3 py-2 rounded-lg bg-[#0f1a2f] border border-slate-700/50" placeholder="Link de Amazon con tu tag">
+      <div class="flex gap-2 justify-end pt-2">
+        <button class="btn-ghost" value="cancel">Cancelar</button>
+        <button id="dlgSave" class="btn" value="default">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden">Guardado</div>
+
+  <script>
+    // ========= DATOS =========
+    const AFF_TAG = "kaninosabioan-20"; // tu tag
+    const LS_KEY = "ms360.products.v3";
+    const FAV_KEY = "ms360.favs";
+    const ADMIN_KEY = "ms360.admin";
+
+    // Productos demo (puedes ampliarlo luego a 50; aquí hay 16 para arrancar rápido)
+    const DEMO = [
+      {id:crypto.randomUUID(), title:"Apple iPhone 16 128GB (Desbloqueado)", brand:"Apple", category:"Teléfonos", price:899.00, image:"https://m.media-amazon.com/images/I/61IkQ1r8jvL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B0DHL2R16L"},
+      {id:crypto.randomUUID(), title:"Apple iPhone 14 128GB (Reacond.)", brand:"Apple", category:"Teléfonos", price:349.93, image:"https://m.media-amazon.com/images/I/61bK6PMOC3L._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B0BN92QNZP"},
+      {id:crypto.randomUUID(), title:"Nintendo Switch OLED", brand:"Nintendo", category:"Gaming", price:374.00, image:"https://m.media-amazon.com/images/I/61-PblYntsL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B098RMM7FJ"},
+      {id:crypto.randomUUID(), title:"Samsung Galaxy S24 256GB", brand:"Samsung", category:"Teléfonos", price:799.99, image:"https://m.media-amazon.com/images/I/71x4bg0P7xL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B0BSHD5Z8F"},
+      {id:crypto.randomUUID(), title:"Apple Watch Series 9 GPS 45mm", brand:"Apple", category:"Relojes", price:329.00, image:"https://m.media-amazon.com/images/I/71sKc7X2VZL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B0CHX4H8PR"},
+      {id:crypto.randomUUID(), title:"AirPods Pro (2da gen) USB-C", brand:"Apple", category:"Audio", price:189.00, image:"https://m.media-amazon.com/images/I/61SUj2aKoEL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B0CHX43X2W"},
+      {id:crypto.randomUUID(), title:"Echo Dot (5ta gen) con Alexa", brand:"Amazon", category:"Smart Home", price:49.99, image:"https://m.media-amazon.com/images/I/81cV7v4uB2L._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B09B2SBHQK"},
+      {id:crypto.randomUUID(), title:"Fire TV Stick 4K Max", brand:"Amazon", category:"Streaming", price:39.99, image:"https://m.media-amazon.com/images/I/61QAIoG4S7L._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B0BQHF1M3N"},
+      {id:crypto.randomUUID(), title:"Kindle Paperwhite 6.8”", brand:"Amazon", category:"Lectura", price:149.99, image:"https://m.media-amazon.com/images/I/71o3tUQ8aBL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B08N36XNTT"},
+      {id:crypto.randomUUID(), title:"Logitech G502 HERO", brand:"Logitech", category:"Accesorios", price:39.99, image:"https://m.media-amazon.com/images/I/61mpMH5TzkL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B07GBZ4Q68"},
+      {id:crypto.randomUUID(), title:"Laptop ASUS 15.6” i5 12ª gen", brand:"ASUS", category:"Laptops", price:549.00, image:"https://m.media-amazon.com/images/I/7175R0N1ZlL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B0C6L7J3M3"},
+      {id:crypto.randomUUID(), title:"SSD Samsung 990 PRO 1TB", brand:"Samsung", category:"Almacenamiento", price:99.99, image:"https://m.media-amazon.com/images/I/71VToM9v4WL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B0BFXN2W2R"},
+      {id:crypto.randomUUID(), title:"Robot Aspirador iRobot Roomba", brand:"iRobot", category:"Hogar", price:189.00, image:"https://m.media-amazon.com/images/I/61nWm3y1TIL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B07DL4QY5V"},
+      {id:crypto.randomUUID(), title:"Xiaomi Mi Band 8", brand:"Xiaomi", category:"Relojes", price:49.99, image:"https://m.media-amazon.com/images/I/61QpI6kZVgL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B0CJKJ4W7F"},
+      {id:crypto.randomUUID(), title:"Bocina JBL Flip 6", brand:"JBL", category:"Audio", price:99.95, image:"https://m.media-amazon.com/images/I/71w8Y-1WkZL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B09F5W8QN2"},
+      {id:crypto.randomUUID(), title:"Cámara Logitech C920x HD Pro", brand:"Logitech", category:"Accesorios", price:59.99, image:"https://m.media-amazon.com/images/I/61aNqbaZ8vL._AC_SL1500_.jpg", url:"https://www.amazon.com/dp/B085TFF7M1"}
+    ];
+
+    // ========= Estado =========
+    let products = JSON.parse(localStorage.getItem(LS_KEY) || "null") || DEMO;
+    let favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
+    let isAdmin = JSON.parse(localStorage.getItem(ADMIN_KEY) || "false");
+    let editingId = null;
+
+    // ========= Util =========
+    const $ = (q)=>document.querySelector(q);
+    const byId = (id)=>products.find(p=>p.id===id);
+    const save = ()=>{
+      localStorage.setItem(LS_KEY, JSON.stringify(products));
+    };
+    const toast=(msg)=>{
+      const el=$("#toast"); el.textContent=msg; el.classList.remove("hidden");
+      setTimeout(()=>el.classList.add("hidden"), 1600);
+    };
+    const withTag=(url)=>{
+      try{
+        const u = new URL(url);
+        if(!u.searchParams.get("tag")) u.searchParams.set("tag", AFF_TAG);
+        return u.toString();
+      }catch{ return url; }
+    }
+
+    // ========= Render =========
+    const grid=$("#grid");
+    const categorySelect=$("#category");
+    const search=$("#search");
+    function renderCategories(){
+      const cats = Array.from(new Set(products.map(p=>p.category))).sort();
+      categorySelect.innerHTML = '<option value="all">Todas</option>' + cats.map(c=>`<option>${c}</option>`).join("");
+    }
+    function match(p, term){
+      if(!term) return true;
+      term = term.toLowerCase();
+      return (p.title?.toLowerCase().includes(term) || p.brand?.toLowerCase().includes(term) || p.category?.toLowerCase().includes(term));
+    }
+    function render(){
+      const term = search.value.trim();
+      const cat = categorySelect.value;
+      const list = products.filter(p => match(p, term) && (cat==="all" || p.category===cat));
+
+      grid.innerHTML = list.map(p=>{
+        const fav = favs.has(p.id);
+        const url = withTag(p.url || "");
+        return `
+          <article class="card p-3">
+            <div class="rounded-xl overflow-hidden bg-[#0b1426] border border-slate-700/40">
+              <img src="${p.image}" alt="${p.title}" class="w-full h-44 object-cover">
+            </div>
+            <div class="pt-3">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-extrabold leading-tight text-[15px] line-clamp-2">${p.title}</h3>
+                <button class="text-xl" title="Favorito" data-fav="${p.id}">${fav ? "❤️" : "🤍"}</button>
+              </div>
+              <p class="text-sm text-slate-400 mt-1">${p.brand || ""} ${p.brand&&p.category?"·":""} ${p.category||""}</p>
+              ${p.featured ? `<span class="tag mt-2 inline-block">Destacado</span>` : ""}
+              <p class="mt-2 font-black text-lg">$${Number(p.price||0).toLocaleString()}</p>
+
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <a target="_blank" rel="noopener" href="${url}"
+                   class="btn text-center" aria-label="Ver en Amazon">Ver en Amazon</a>
+                <a target="_blank" rel="noopener" href="${url}"
+                   class="btn text-center" aria-label="See in Amazon">See in Amazon</a>
+              </div>
+
+              ${isAdmin ? `
+                <p class="text-[10px] text-slate-500 mt-1 break-all">${url}</p>
+                <div class="mt-3 flex gap-2">
+                  <button class="btn-ghost" data-edit="${p.id}">Editar</button>
+                  <button class="btn-ghost" data-del="${p.id}">Eliminar</button>
+                </div>
+              `:``}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      // Eventos de botones por tarjeta
+      grid.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));
+      grid.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>delProduct(b.dataset.del));
+      grid.querySelectorAll("[data-fav]").forEach(b=>b.onclick=()=>toggleFav(b.dataset.fav));
+    }
+
+    // ========= Acciones =========
+    function toggleFav(id){
+      if(favs.has(id)) favs.delete(id); else favs.add(id);
+      localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+      render();
+    }
+    function delProduct(id){
+      products = products.filter(p=>p.id!==id);
+      save(); render(); toast("Producto eliminado");
+    }
+    function openAdd(){
+      editingId=null;
+      $("#dlgTitle").textContent="Agregar producto";
+      $("#form").reset();
+      $("#dlg").showModal();
+    }
+    function openEdit(id){
+      editingId=id;
+      const p = byId(id);
+      $("#dlgTitle").textContent="Editar producto";
+      const f = $("#form");
+      f.title.value = p.title || "";
+      f.brand.value = p.brand || "";
+      f.category.value = p.category || "";
+      f.price.value = p.price || "";
+      f.image.value = p.image || "";
+      f.url.value = p.url || "";
+      $("#dlg").showModal();
+    }
+
+    // Guardar modal
+    $("#form").addEventListener("submit",(ev)=>{
+      ev.preventDefault();
+      const f = ev.target;
+      const data = {
+        title:f.title.value.trim(),
+        brand:f.brand.value.trim(),
+        category:f.category.value.trim() || "Otros",
+        price:Number(f.price.value||0),
+        image:f.image.value.trim(),
+        url:f.url.value.trim()
+      };
+      if(editingId){
+        Object.assign(byId(editingId), data);
+        toast("Producto actualizado");
+      }else{
+        products.unshift({id:crypto.randomUUID(), ...data});
+        toast("Producto agregado");
+      }
+      save(); render(); renderCategories();
+      $("#dlg").close();
+    });
+
+    // Buscador/categoría
+    search.addEventListener("input", render);
+    categorySelect.addEventListener("change", render);
+
+    // Admin ON/OFF
+    const btnAdmin=$("#btnAdmin"), fab=$("#fabAdd");
+    function syncAdminUI(){
+      btnAdmin.textContent = "Admin: " + (isAdmin? "ON":"OFF");
+      btnAdmin.setAttribute("aria-pressed", String(isAdmin));
+      fab.classList.toggle("admin-hidden", !isAdmin);
+      document.querySelectorAll(".btn-ghost[data-edit], .btn-ghost[data-del], .admin-only")
+              .forEach(el=>el.classList.toggle("admin-hidden", !isAdmin));
+    }
+    btnAdmin.onclick=()=>{
+      isAdmin=!isAdmin; localStorage.setItem(ADMIN_KEY, JSON.stringify(isAdmin));
+      syncAdminUI(); render();
+    };
+    fab.onclick=openAdd;
+
+    // Tabs inferiores (UI demo)
+    document.querySelectorAll(".tab-btn").forEach(b=>{
+      b.onclick=()=>{
+        document.querySelectorAll(".tab-btn").forEach(x=>x.classList.remove("active"));
+        b.classList.add("active");
+        const tab = b.dataset.tab;
+        if(tab==="top"){
+          // Mostrar destacados
+          search.value=""; categorySelect.value="all";
+          products.forEach((p,i)=>p.featured = i<8); // simple demo
+          render(); toast("Mostrando destacados");
+        }else if(tab==="fav"){
+          const favList = products.filter(p=>favs.has(p.id));
+          grid.innerHTML = favList.length? "" : `<p class="text-slate-400">Aún no tienes favoritos ❤️</p>`;
+          if(favList.length){
+            grid.innerHTML = favList.map(p=>{
+              const url = withTag(p.url||"");
+              return `
+              <article class="card p-3">
+                <div class="rounded-xl overflow-hidden bg-[#0b1426] border border-slate-700/40">
+                  <img src="${p.image}" alt="${p.title}" class="w-full h-44 object-cover">
+                </div>
+                <div class="pt-3">
+                  <h3 class="font-extrabold leading-tight text-[15px] line-clamp-2">${p.title}</h3>
+                  <p class="text-sm text-slate-400 mt-1">${p.brand || ""} · ${p.category || ""}</p>
+                  <p class="mt-2 font-black text-lg">$${Number(p.price||0).toLocaleString()}</p>
+                  <a target="_blank" rel="noopener" href="${url}" class="btn mt-3 text-center">Ver en Amazon</a>
+                </div>
+              </article>`;
+            }).join("");
+          }
+        }else if(tab==="cats"){
+          // Vista de categorías
+          const cats = Array.from(new Set(products.map(p=>p.category))).sort();
+          grid.innerHTML = cats.map(c=>`
+            <button class="card p-4 text-left"
+                    onclick="document.getElementById('category').value='${c}'; document.getElementById('search').value=''; window.scrollTo({top:0,behavior:'smooth'}); (${render})()">
+              <h4 class="text-lg font-black">${c}</h4>
+              <p class="text-sm text-slate-400">${products.filter(p=>p.category===c).length} productos</p>
+            </button>`).join("");
+        }else if(tab==="settings"){
+          grid.innerHTML = `
+            <div class="card p-4">
+              <h4 class="text-lg font-black mb-2">Ajustes</h4>
+              <div class="flex items-center gap-3">
+                <button class="btn-ghost" onclick="caches.keys().then(keys=>keys.forEach(k=>caches.delete(k))); localStorage.clear(); location.reload()">Reset app</button>
+                <button class="btn-ghost" onclick="alert('Para instalar: Share → Add to Home Screen (iOS) o Menú ⋮ → Instalar (Android/Chrome).')">¿Cómo instalar?</button>
+              </div>
+              <p class="text-sm text-slate-400 mt-3">Versión app: <strong>3.0</strong></p>
+            </div>`;
+        }else{
+          render();
+        }
+      };
+    });
+
+    // ========= Init =========
+    renderCategories(); render(); syncAdminUI();
+
+    // ========= PWA =========
+    if("serviceWorker" in navigator){
+      window.addEventListener("load", ()=> {
+        navigator.serviceWorker.register("./sw.js");
+      });
+    }
+    // Prompt de instalación (Android/Chrome)
+    let deferredPrompt=null;
+    window.addEventListener('beforeinstallprompt',(e)=>{
+      e.preventDefault(); deferredPrompt = e;
+      // Pequeño banner de instalación
+      const b=document.createElement("div");
+      b.className="toast"; b.innerHTML='Instala MEGA STORE 360 <button class="btn ml-2" id="installBtn">Instalar</button>';
+      document.body.appendChild(b);
+      $("#installBtn").onclick = async ()=>{
+        if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; b.remove(); }
+      };
+      setTimeout(()=>b.remove(), 8000);
+    });
+  </script>
+</body>
+</html>
+{
+  "name": "MEGA STORE 360",
+  "short_name": "MEGA STORE",
+  "description": "Tienda PWA con apariencia de app para Amazon Afiliados.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose":"maskable any" }
+  ]
+}
+const CACHE = "ms360-v3";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.json"
+  // los íconos se cachean por petición
+];
+
+self.addEventListener("install", (e)=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (e)=>{
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+  self.clients.claim();
+});
+
+// Estrategia: network-first con fallback a cache
+self.addEventListener("fetch", (e)=>{
+  const req = e.request;
+  e.respondWith(
+    fetch(req).then(res=>{
+      const copy = res.clone();
+      caches.open(CACHE).then(c=>c.put(req, copy));
+      return res;
+    }).catch(()=>caches.match(req))
+  );
+});
